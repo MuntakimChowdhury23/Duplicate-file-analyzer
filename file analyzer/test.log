@@ -1,0 +1,12 @@
+2026-11-29 08:00:01 INFO Server started
+2026-11-29 08:02:15 INFO User logged in
+2026-11-29 08:05:42 WARNING High memory usage
+2026-11-29 08:07:10 ERROR Database connection failed
+2026-11-29 08:07:40 INFO User logged in
+2026-11-29 08:11:03 WARNING High memory usage
+2026-11-29 08:15:27 ERROR Database connection failed
+2026-11-29 08:18:55 INFO User logged out
+2026-11-29 08:21:09 ERROR File not found
+2026-11-29 08:25:33 INFO User logged in
+this line is broken
+2026-11-29 08:30:00 INFO Server stopped
