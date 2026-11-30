@@ -2,8 +2,17 @@
 #define LOG_H
 
 #include <map>
+#include <ostream>
 #include <string>
 #include <vector>
+
+struct Options {
+    std::string level;
+    std::string key;
+    std::string from;
+    std::string to;
+    std::string save;
+};
 
 struct Stats {
     int total = 0;
@@ -14,10 +23,11 @@ struct Stats {
     std::string first;
     std::string last;
     std::map<std::string, int> events;
-    std::vector<std::string> errorLines;
+    std::vector<std::string> lines;
 };
 
-bool readLog(const std::string &path, Stats &s);
-void printReport(const Stats &s);
+std::string upper(std::string text);
+bool readLog(const std::string &path, const Options &opt, Stats &s);
+void printReport(std::ostream &out, const Stats &s, const Options &opt);
 
 #endif
