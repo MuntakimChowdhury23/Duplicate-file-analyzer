@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string>
 
 static bool validDate(const std::string &text) {
     const std::string mask = "0000-00-00 00:00:00";
@@ -14,7 +15,16 @@ static bool validDate(const std::string &text) {
         if (mask[i] == '0' ? !digit : text[i] != mask[i])
             return false;
     }
-    return true;
+
+    auto inRange = [&](size_t pos, int low, int high) {
+        if (pos >= text.size())
+            return true;
+        int n = std::stoi(text.substr(pos, 2));
+        return n >= low && n <= high;
+    };
+
+    return inRange(5, 1, 12) && inRange(8, 1, 31) && inRange(11, 0, 23) &&
+           inRange(14, 0, 59) && inRange(17, 0, 59);
 }
 
 static bool validCount(const std::string &text) {

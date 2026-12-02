@@ -30,6 +30,9 @@ static void pickFiles(std::vector<std::string> &files) {
 
     std::string path = ask("File: ");
     while (!path.empty()) {
+        if (path.size() > 1 && path.front() == path.back() &&
+            (path.front() == '"' || path.front() == '\''))
+            path = path.substr(1, path.size() - 2);
         files.push_back(path);
         path = ask("File: ");
     }

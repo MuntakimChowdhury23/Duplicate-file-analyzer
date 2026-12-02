@@ -1,33 +1,15 @@
 #include "log.h"
+#include "convert.h"
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
 #include <fstream>
-#include <sstream>
-
-struct Entry {
-    std::string stamp;
-    std::string level;
-    std::string msg;
-};
 
 std::string upper(std::string text) {
     for (char &c : text)
         c = std::toupper(static_cast<unsigned char>(c));
     return text;
-}
-
-static bool parseLine(const std::string &line, Entry &e) {
-    std::istringstream in(line);
-    std::string date, time;
-
-    if (!(in >> date >> time >> e.level))
-        return false;
-
-    std::getline(in >> std::ws, e.msg);
-    e.stamp = date + " " + time;
-
-    return e.level == "ERROR" || e.level == "WARNING" || e.level == "INFO";
 }
 
 static bool matches(const Entry &e, const Options &opt) {
@@ -42,7 +24,7 @@ static bool matches(const Entry &e, const Options &opt) {
     return true;
 }
 
-static void addEntry(const Entry &e, const std::string &line, const Options &opt, Stats &s) {
+static void addEntry(const Entry &e, const Options &opt, Stats &s) {
     s.total++;
 
     if (e.level == "ERROR") {
@@ -63,28 +45,54 @@ static void addEntry(const Entry &e, const std::string &line, const Options &opt
 
     bool searching = !opt.level.empty() || !opt.key.empty();
     if (searching || e.level == "ERROR")
-        s.lines.push_back(line);
+        s.lines.push_back(e.stamp + " " + e.level + " " + e.msg);
+}
+
+static void trimEnd(std::string &line) {
+    size_t end = line.find_last_not_of(" \t\r");
+    line.erase(end == std::string::npos ? 0 : end + 1);
+}
+
+static bool readRecord(std::istream &in, std::string &line) {
+    if (!std::getline(in, line))
+        return false;
+    trimEnd(line);
+
+    if (line.rfind("\xEF\xBB\xBF", 0) == 0)
+        line.erase(0, 3);
+
+    std::string next;
+    while (isOpenRecord(line)) {
+        std::streampos pos = in.tellg();
+        if (!std::getline(in, next))
+            break;
+        trimEnd(next);
+        if (isRecordStart(next)) {
+            in.seekg(pos);
+            break;
+        }
+        line += " " + next;
+    }
+    return true;
 }
 
 bool readLog(const std::string &path, const Options &opt, Stats &s) {
     std::ifstream file(path);
-    if (!file)
+    if (!file || std::filesystem::is_directory(path))
         return false;
 
     std::string line;
-    while (std::getline(file, line)) {
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (line.empty())
+    while (readRecord(file, line)) {
+        if (line.empty() || isHeader(line))
             continue;
 
         Entry e;
-        if (!parseLine(line, e))
+        if (!convertLine(line, e))
             s.skipped++;
         else if (matches(e, opt))
-            addEntry(e, line, opt, s);
+            addEntry(e, opt, s);
     }
-    return true;
+    return !file.bad();
 }
 
 void printReport(std::ostream &out, const Stats &s, const Options &opt) {
