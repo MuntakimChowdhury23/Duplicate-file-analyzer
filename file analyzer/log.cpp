@@ -45,12 +45,14 @@ static bool matches(const Entry &e, const Options &opt) {
 static void addEntry(const Entry &e, const std::string &line, const Options &opt, Stats &s) {
     s.total++;
 
-    if (e.level == "ERROR")
+    if (e.level == "ERROR") {
         s.errors++;
-    else if (e.level == "WARNING")
+        s.hours[e.stamp.substr(0, 13)]++;
+    } else if (e.level == "WARNING") {
         s.warnings++;
-    else
+    } else {
         s.infos++;
+    }
 
     if (s.first.empty() || e.stamp < s.first)
         s.first = e.stamp;
@@ -107,8 +109,14 @@ void printReport(std::ostream &out, const Stats &s, const Options &opt) {
     });
 
     out << "\nTop events:\n";
-    for (size_t i = 0; i < top.size() && i < 5; i++)
+    for (size_t i = 0; i < top.size() && i < static_cast<size_t>(opt.top); i++)
         out << "  " << top[i].second << "x  " << top[i].first << "\n";
+
+    if (!s.hours.empty()) {
+        out << "\nErrors per hour:\n";
+        for (const auto &h : s.hours)
+            out << "  " << h.first << ":00  " << h.second << "\n";
+    }
 
     if (!s.lines.empty()) {
         bool searching = !opt.level.empty() || !opt.key.empty();

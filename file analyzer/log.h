@@ -12,6 +12,7 @@ struct Options {
     std::string from;
     std::string to;
     std::string save;
+    int top = 5;
 };
 
 struct Stats {
@@ -23,6 +24,7 @@ struct Stats {
     std::string first;
     std::string last;
     std::map<std::string, int> events;
+    std::map<std::string, int> hours;
     std::vector<std::string> lines;
 };
 
